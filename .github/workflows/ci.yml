@@ -1,0 +1,44 @@
+﻿name: CI/CD Data Analysis
+
+on: [push]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.x'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install ruff
+
+    - name: Run Ruff for code quality
+      run: ruff check execute.py
+
+    - name: Execute data analysis script
+      run: python execute.py
+
+    - name: Verify result.json creation
+      run: |
+        if [ -f "result.json" ]; then
+          echo "result.json was successfully created."
+        else
+          echo "Error: result.json was not created."
+          exit 1
+        fi
+
+    - name: Deploy to GitHub Pages
+      uses: peaceiris/actions-gh-pages@v3
+      if: github.ref == 'refs/heads/main'
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: ./
+        publish_branch: gh-pages
